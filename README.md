@@ -1,44 +1,57 @@
-# Turnstile 本地正解 (Local Turnstile Route)
+# Local Turnstile Route
 
-## 这是什么
+[English](README.md) | [فارسی](README.fa.md)
 
-一个给 Muse（或任何能读 skill 的 agent）用的方法论技能：当云端托管浏览器被 Cloudflare Turnstile 确定性判 bot（verify-then-reset 死循环）时，改走**本地有头浏览器 + 自有住宅出口**过验证。
+> **Fork notice:** This repository is a fork of [firstmuse-ai/local-turnstile-route](https://github.com/firstmuse-ai/local-turnstile-route). All credit for the original skill, playbook, and smoke script goes to **firstmuse-ai**. This fork adds English (`README.md`) and Persian (`README.fa.md`) documentation.
 
-核心内容：
+## Overview
 
-- 判死信号：Turnstile 判的是浏览器会话本身，与出口 IP 成色无关，云端换住宅出口也治不了。
-- 坐标点击铁律：隐藏 input 没有盒子、`scrollIntoView` 是空操作；widget 藏在 closed shadow DOM 里 locator 找不到；必须取文档坐标 → `window.scrollTo` 滚入视口 → 坐标点击。
-- 慢守卫耐心：点击后等 25 秒以上、轮询 90–120 秒；"Verifying security…" 不等于失败，以服务端证据为准；守卫只认可信点击，不吃 JS `click()`。
-- 浏览器选型梯队：patchright（默认）→ 原装 Playwright + blink flag（兜底主力）→ Camoufox（第二兜底，须关 geoip、手动对齐出口时区/语言）。
-- 开工验出口：国家 / ASN / hosting=false 三项对上才干活。
+Local Turnstile Route is a Cloudflare Turnstile local-route playbook skill for Muse agents, or any agent that can read a skill. It documents how to approach a Turnstile check from a local, headed browser using your own egress, instead of relying only on a cloud-hosted browser session.
 
-## 怎么装
+**Authorized use only.** Use this skill only on sites and accounts you own or are explicitly authorized to test or automate, and in compliance with each site's terms and applicable law. Do not use it to evade access controls, abuse a service, or access anything you are not permitted to access.
 
-把 `local-turnstile-route/` 整个目录放进你的 custom-skills 目录即可：
+## Contents
 
-```
+| Path | Description |
+| --- | --- |
+| `SKILL.md` | The skill playbook itself; the authoritative procedure. |
+| `skill.yaml` | Skill metadata: name, description, version, author, and license. |
+| `scripts/turnstile_smoke.py` | Smoke-test script for checking your local setup. |
+| `README.md` | This English documentation. |
+| `README.fa.md` | Persian documentation. |
+| `LICENSE` | MIT License. |
+
+## Prerequisites
+
+- A local environment that can run a **headed** browser. On Linux, `xvfb-run` can provide a virtual display.
+- Your **own** residential or carrier egress (SOCKS5). The skill only describes how to use one; it does not provide an egress. Supply any proxy address through environment variables or local configuration — never hard-code or commit credentials.
+- A Python virtual environment with `playwright` installed. `patchright` and `camoufox` are optional fallbacks; Camoufox itself is about 2.5 GB.
+
+## Installation
+
+Put the whole `local-turnstile-route/` directory into your custom-skills directory:
+
+```text
 <your-custom-skills-dir>/local-turnstile-route/
   SKILL.md
   skill.yaml
   README.md
+  README.fa.md
   scripts/turnstile_smoke.py
 ```
 
-## 前置条件
+Then run the smoke test with your own settings supplied through the environment. See the header of `scripts/turnstile_smoke.py` and `SKILL.md` for the current variables and expected output; do not commit real credentials.
 
-- 一台能跑**有头**浏览器的本地环境（Linux 可用 `xvfb-run` 提供虚拟显示）。
-- 一个**你自己的**住宅/运营商出口（SOCKS5）。技能里只讲怎么用，不提供出口本身；代理地址一律用环境变量/配置注入，不要硬编码。
-- Python venv 装好 `playwright`；可选 `patchright`、`camoufox`（Camoufox 本体约 2.5 GB）。
+## Limitations
 
-冒烟自测：
+- Results are not guaranteed. Turnstile judges the browser session itself, so a session already classified as a bot may keep looping even if the egress changes.
+- A local headed browser and your own suitable egress are required; this repository provides neither a browser nor a proxy.
+- The browser fallbacks have trade-offs. Camoufox is large and needs its geography, time zone, and language aligned manually with the egress.
+- This README is a summary. `SKILL.md` remains the authoritative procedure, and upstream changes may supersede details here.
+- Respect rate limits and site terms, and stop if you are not authorized for the target site or account.
 
-```bash
-TURNSTILE_PROXY=socks5://127.0.0.1:<你的端口> \
-  xvfb-run -a python3 scripts/turnstile_smoke.py patchright 1
-```
+## Credit and license
 
-## 证据等级说明
+Original work by **firstmuse-ai**: [firstmuse-ai/local-turnstile-route](https://github.com/firstmuse-ai/local-turnstile-route). Thank you for publishing the skill.
 
-- **方法经真实站点验证**：多个注册/申请类表单在云浏览器多轮（最高 22 轮）全灭后，用本地路线通过；其中某开源托管申请表云端 7 轮全灭、本地一次通过并成功提交。
-- **演示页测试只证链路**：冒烟脚本用的公开演示页是 Cloudflare 官方测试 sitekey，签发 dummy token——全过只证明"滚入视口 → 坐标点击 → 取 token"的机械链路通，分不出三家浏览器的隐身高下。真实强度请以自己的实战记录为准，不要拿演示页结果当隐身评级。
-- 整页 Cloudflare 挑战墙与嵌入式 widget 不是一个难度，技能正文里有区分。
+Licensed under the MIT License. See [`LICENSE`](LICENSE), and keep the copyright and license notices when redistributing.
